@@ -27,14 +27,39 @@ class EventFactory extends Factory
             'created_time' => $startsAt,
             'latitude' => $lat,
             'longitude' => $lng,
+            'location_label' => null,
+            'timezone' => null,
             'payload' => [
                 'name' => ucwords(fake()->words(3, true)),
                 'category' => $type,
+                'description' => fake()->sentence(),
                 'venue' => ['name' => fake()->company(), 'capacity' => fake()->numberBetween(20, 50000)],
                 'location' => ['lat' => $lat, 'lng' => $lng],
                 'schedule' => ['starts_at' => $startsAt, 'ends_at' => $startsAt + 7200],
                 'pricing' => ['currency' => 'USD', 'min_price' => fake()->randomFloat(2, 0, 250)],
+                'tags' => ['live', 'in-person'],
             ],
         ];
+    }
+
+    public function published(): static
+    {
+        return $this->state(['status' => 'published']);
+    }
+
+    public function withLocation(string $label = 'New York', string $timezone = 'America/New_York'): static
+    {
+        return $this->state([
+            'location_label' => $label,
+            'timezone' => $timezone,
+        ]);
+    }
+
+    public function withImages(int $count = 2): static
+    {
+        return $this->has(
+            EventImageFactory::new()->count($count),
+            'images'
+        );
     }
 }

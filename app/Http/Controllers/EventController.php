@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Event;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use App\Application\Events\Actions\ListEventsAction;
+use App\Application\Events\DTOs\EventListingFilter;
+use App\Domain\Events\Contracts\EventRepositoryInterface;
+use App\Domain\Events\Enums\EventStatus;
+use App\Http\Resources\EventCardResource;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,51 +21,68 @@ class EventController extends Controller
             'filters' => [
                 'status' => $request->status,
                 'from' => $request->input('from', '2023-01-01'),
+                'to' => $request->input('to'),
+                'location' => $request->input('location'),
             ],
-            'statuses' => ['draft', 'published', 'cancelled', 'sold_out'],
+            'statuses' => array_column(EventStatus::cases(), 'value'),
+            'locations' => array_column(config('event_locations'), 'name'),
         ]);
     }
 
-    public function data(Request $request): JsonResponse
+    public function data(Request $request, ListEventsAction $action): JsonResponse
     {
-        [$events, $stats] = $this->loadListing($request);
+        $start = microtime(true);
+
+        $filter = new EventListingFilter(
+            status: $request->filled('status') ? EventStatus::tryFrom($request->string('status')->toString()) : null,
+            from: $request->filled('from') ? CarbonImmutable::parse($request->string('from')->toString())->startOfDay() : null,
+            to: $request->filled('to') ? CarbonImmutable::parse($request->string('to')->toString())->endOfDay() : null,
+            location: $request->filled('location') ? $request->string('location')->toString() : null,
+            page: (int) $request->input('page', 1),
+        );
+
+        $paginator = $action->execute($filter);
+
+        $stats = [
+            'ms' => (int) round((microtime(true) - $start) * 1000),
+            'bytes' => strlen((string) json_encode($paginator->items())),
+        ];
 
         return response()->json([
-            'data' => $events->items(),
-            'current_page' => $events->currentPage(),
-            'last_page' => $events->lastPage(),
-            'total' => $events->total(),
+            'data' => EventCardResource::collection($paginator->items()),
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'total' => $paginator->total(),
             'stats' => $stats,
         ]);
     }
 
-    public function show(Event $event): Response
+    public function visualData(Request $request, ListEventsAction $action): JsonResponse
     {
-        $event->load('user');
+        $filter = new EventListingFilter(
+            status: $request->filled('status') ? EventStatus::tryFrom($request->string('status')->toString()) : null,
+            from: $request->filled('from') ? CarbonImmutable::parse($request->string('from')->toString())->startOfDay() : null,
+            to: $request->filled('to') ? CarbonImmutable::parse($request->string('to')->toString())->endOfDay() : null,
+            location: $request->filled('location') ? $request->string('location')->toString() : null,
+            page: (int) $request->input('page', 1),
+        );
+
+        $paginator = $action->execute($filter);
+
+        return response()->json([
+            'data' => EventCardResource::collection($paginator->items()),
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'total' => $paginator->total(),
+        ]);
+    }
+
+    public function show(string $id, EventRepositoryInterface $events): Response
+    {
+        $event = $events->findOrFail($id);
 
         return Inertia::render('Events/Show', [
             'event' => $event,
         ]);
-    }
-
-    /**
-     * @return array{0: LengthAwarePaginator, 1: array{ms: int, bytes: int}}
-     */
-    private function loadListing(Request $request): array
-    {
-        $start = microtime(true);
-
-        $events = Event::with('user')
-            ->when($request->status, fn ($q, $s) => $q->where('status', $s))
-            ->orderByDesc('created_time')
-            ->paginate(50)
-            ->withQueryString();
-
-        $stats = [
-            'ms' => (int) round((microtime(true) - $start) * 1000),
-            'bytes' => strlen((string) json_encode($events->items())),
-        ];
-
-        return [$events, $stats];
     }
 }

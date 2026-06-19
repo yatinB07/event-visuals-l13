@@ -83,17 +83,25 @@ export function initializeTheme(): void {
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
-const appearance = ref<Appearance>('system');
+function readStoredAppearance(): Appearance {
+    if (typeof window === 'undefined') {
+        return 'system';
+    }
+
+    const saved = localStorage.getItem('appearance') as Appearance | null;
+
+    if (saved === 'light' || saved === 'dark' || saved === 'system') {
+        return saved;
+    }
+
+    return 'system';
+}
+
+const appearance = ref<Appearance>(readStoredAppearance());
 
 export function useAppearance(): UseAppearanceReturn {
     onMounted(() => {
-        const savedAppearance = localStorage.getItem(
-            'appearance',
-        ) as Appearance | null;
-
-        if (savedAppearance) {
-            appearance.value = savedAppearance;
-        }
+        appearance.value = readStoredAppearance();
     });
 
     const resolvedAppearance = computed<ResolvedAppearance>(() => {

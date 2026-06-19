@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Domain\Events\Contracts\EventAttendeeRepositoryInterface;
+use App\Domain\Events\Contracts\EventRepositoryInterface;
+use App\Infrastructure\Events\Repositories\EloquentEventAttendeeRepository;
+use App\Infrastructure\Events\Repositories\EloquentEventRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(EventRepositoryInterface::class, EloquentEventRepository::class);
+        $this->app->bind(EventAttendeeRepositoryInterface::class, EloquentEventAttendeeRepository::class);
     }
 
     /**
