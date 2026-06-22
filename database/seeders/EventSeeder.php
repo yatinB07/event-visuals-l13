@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
@@ -18,7 +20,12 @@ class EventSeeder extends Seeder
 
     private const CHUNK = 4000;
 
-    /** Event categories (stored in the `type` column). */
+    /**
+     * Event categories (stored in the `type` column).
+     * Kept for reference; the seeder draws from config('events.types') at runtime.
+     *
+     * @var list<string>
+     */
     private const TYPES = ['concert', 'conference', 'meetup', 'workshop', 'festival', 'sports', 'networking', 'exhibition'];
 
     private const STATUSES = ['draft', 'published', 'cancelled', 'sold_out'];
@@ -64,9 +71,9 @@ class EventSeeder extends Seeder
 
     public function run(): void
     {
-        $rows = (int) (env('SEED_ROWS', 1_250_000));
+        $rows = (int) config('events.seed_rows', 1_250_000);
 
-        $this->command?->info("Seeding {$rows} events...");
+        $this->command->info("Seeding {$rows} events...");
 
         $start = microtime(true);
 
@@ -77,7 +84,7 @@ class EventSeeder extends Seeder
 
         $elapsed = round(microtime(true) - $start, 1);
         $rate = $elapsed > 0 ? round($rows / $elapsed) : $rows;
-        $this->command?->info("Done. {$rows} events in {$elapsed}s ({$rate} rows/s).");
+        $this->command->info("Done. {$rows} events in {$elapsed}s ({$rate} rows/s).");
     }
 
     /**
@@ -100,8 +107,14 @@ class EventSeeder extends Seeder
         $startTime = $now_ts - $year;
         $endTime = $now_ts + $year;
 
+        /** @var list<string> $types */
+        $types = config('events.types', self::TYPES);
         $typeWeights = $this->cumulativeWeights([20, 14, 22, 12, 12, 8, 8, 4]);
-        $statusWeights = $this->cumulativeWeights([12, 70, 8, 10]);
+        // Order matches self::STATUSES [draft, published, cancelled, sold_out].
+        // sold_out weight is 0: the public "sold out" state is DERIVED from real
+        // attendee counts (>= capacity) via EventAttendeeSeeder + SeatAvailability,
+        // never a randomly-stamped status (which would contradict a 0/large capacity).
+        $statusWeights = $this->cumulativeWeights([6, 87, 7, 0]);
         $anchorCount = count(self::CITY_ANCHORS);
 
         $remaining = $count;
@@ -112,7 +125,7 @@ class EventSeeder extends Seeder
             $batch = [];
 
             for ($i = 0; $i < $batchSize; $i++) {
-                $type = self::TYPES[$this->pick($typeWeights)];
+                $type = $types[$this->pick($typeWeights)];
                 $status = self::STATUSES[$this->pick($statusWeights)];
                 $startsAt = mt_rand($startTime, $endTime);
                 $endsAt = $startsAt + mt_rand(3600, 3 * 24 * 3600);
@@ -135,7 +148,7 @@ class EventSeeder extends Seeder
                     '{{STARTS}}' => (string) $startsAt,
                     '{{ENDS}}' => (string) $endsAt,
                     '{{CAPACITY}}' => (string) mt_rand(20, 50000),
-                    '{{PRICE}}' => (string) (mt_rand(0, 25000) / 100),
+                    '{{PRICE}}' => (string) (mt_rand(0, 500) * 5),
                 ]);
 
                 $batch[] = [
@@ -160,7 +173,7 @@ class EventSeeder extends Seeder
             $remaining -= $batchSize;
 
             if ($done % (self::CHUNK * 25) === 0 || $remaining === 0) {
-                $this->command?->getOutput()?->writeln("  inserted {$done}/{$count}");
+                $this->command->getOutput()->writeln("  inserted {$done}/{$count}");
             }
         }
     }
@@ -234,14 +247,14 @@ class EventSeeder extends Seeder
             'notes' => '',
         ];
 
-        $encoded = json_encode($payload);
+        $encoded = json_encode($payload, JSON_THROW_ON_ERROR);
         $pad = self::PAYLOAD_AVG_BYTES - strlen($encoded);
         if ($pad > 0) {
             $payload['notes'] = str_repeat('Lorem ipsum dolor sit amet consectetur adipiscing elit. ', (int) ceil($pad / 56));
             $payload['notes'] = substr($payload['notes'], 0, $pad);
         }
 
-        return json_encode($payload);
+        return json_encode($payload, JSON_THROW_ON_ERROR);
     }
 
     private function venueName(): string
@@ -260,13 +273,16 @@ class EventSeeder extends Seeder
     private function uuidv4(): string
     {
         $data = random_bytes(16);
-        $data[6] = chr((ord($data[6]) & 0x0f) | 0x40);
-        $data[8] = chr((ord($data[8]) & 0x3f) | 0x80);
+        $data[6] = chr((ord($data[6]) & 0x0F) | 0x40);
+        $data[8] = chr((ord($data[8]) & 0x3F) | 0x80);
 
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
     }
 
-    /** @return array<int,int> */
+    /**
+     * @param  array<int, int>  $weights
+     * @return array<int, int>
+     */
     private function cumulativeWeights(array $weights): array
     {
         $cumulative = [];
@@ -279,10 +295,10 @@ class EventSeeder extends Seeder
         return $cumulative;
     }
 
-    /** @param array<int,int> $cumulative */
+    /** @param array<int, int> $cumulative */
     private function pick(array $cumulative): int
     {
-        $total = end($cumulative);
+        $total = (int) end($cumulative);
         $roll = mt_rand(1, $total);
         foreach ($cumulative as $index => $threshold) {
             if ($roll <= $threshold) {

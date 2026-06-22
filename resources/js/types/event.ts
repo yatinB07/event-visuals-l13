@@ -1,3 +1,5 @@
+export type AvailabilityStatus = 'sold_out' | 'filling_fast' | 'available';
+
 export interface EventCard {
     id: string;
     title: string;
@@ -16,6 +18,30 @@ export interface EventCard {
     currency: string;
     image_urls: string[];
     tags: string[];
+    attendees_count: number;
+    availability: AvailabilityStatus;
+}
+
+export interface EventDetail extends EventCard {
+    id: string;
+    title: string;
+    description: string;
+    type: string;
+    status: string;
+    location_label: string;
+    timezone: string;
+    latitude: number | null;
+    longitude: number | null;
+    starts_at: number;
+    ends_at: number | null;
+    venue_name: string;
+    capacity: number | null;
+    min_price: number | null;
+    currency: string;
+    tags: string[];
+    image_urls: string[];
+    attendees_count: number;
+    availability: AvailabilityStatus;
 }
 
 export interface EventListingResponse {
@@ -31,4 +57,6 @@ export interface EventFilters {
     from: string;
     to: string;
     location: string;
+    search?: string;
+    type?: string;
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Application\Events\Actions\RegisterEventAttendeeAction;
@@ -16,7 +18,9 @@ class EventAttendeeController extends Controller
         EventRepositoryInterface $events,
         RegisterEventAttendeeAction $action,
     ): RedirectResponse {
-        $event = $events->findOrFail($eventId);
+        // Use findPublicOrFail so registering against a draft/cancelled event returns 404,
+        // consistent with the show and calendar endpoints.
+        $event = $events->findPublicOrFail($eventId);
 
         try {
             $action->execute($event, $request->toDto());

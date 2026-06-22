@@ -17,6 +17,17 @@ createInertiaApp({
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
+            // Public pages render their own PublicLayout (top-nav, no sidebar),
+            // and Admin pages render their own AppLayout in-template. The global
+            // resolver must NOT wrap them again — doing so nested the sidebar
+            // shell behind the public top-nav.
+            case name === 'Home':
+            case name === 'About':
+            case name === 'Contact':
+            case name === 'Faq':
+            case name.startsWith('Events/'):
+            case name.startsWith('Admin/'):
+                return null;
             default:
                 return AppLayout;
         }

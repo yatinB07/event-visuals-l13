@@ -12,12 +12,13 @@ it('renders the events listing shell without authentication', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Events/Index')
-            ->has('statuses', 4)
-            ->where('filters.from', '2023-01-01')
+            ->missing('statuses')
+            ->has('locations')
+            ->has('types')
         );
 });
 
-it('returns a json page of events with load stats for lazy loading', function () {
+it('returns a json page of events for lazy loading', function () {
     $user = User::factory()->create(['name' => 'Ada Lovelace']);
     Event::factory()->for($user)->create([
         'type' => 'concert',
@@ -35,14 +36,13 @@ it('returns a json page of events with load stats for lazy loading', function ()
         ],
     ]);
 
-    $this->getJson(route('events.data'))
+    $this->getJson(route('events.visual-data'))
         ->assertOk()
         ->assertJsonStructure([
             'data',
             'current_page',
             'last_page',
             'total',
-            'stats' => ['ms', 'bytes'],
         ])
         ->assertJsonPath('total', 1)
         ->assertJsonPath('data.0.type', 'concert')
@@ -54,28 +54,38 @@ it('returns a json page of events with load stats for lazy loading', function ()
 it('filters the data endpoint by status', function () {
     $user = User::factory()->create();
     Event::factory()->for($user)->create(['status' => 'published']);
-    Event::factory()->for($user)->create(['status' => 'cancelled']);
+    // cancelled is no longer in public_statuses, so the cancelled filter returns 0
+    Event::factory()->for($user)->create(['status' => 'sold_out']);
 
-    $this->getJson(route('events.data', ['status' => 'cancelled']))
+    $this->getJson(route('events.visual-data', ['status' => 'sold_out']))
         ->assertOk()
         ->assertJsonPath('total', 1)
-        ->assertJsonPath('data.0.status', 'cancelled');
+        ->assertJsonPath('data.0.status', 'sold_out');
 });
 
 it('filters the data endpoint by from date', function () {
     $user = User::factory()->create();
-    Event::factory()->for($user)->create(['created_time' => strtotime('2024-06-01')]);
-    Event::factory()->for($user)->create(['created_time' => strtotime('2024-12-01')]);
+    Event::factory()->for($user)->create(['status' => 'published', 'created_time' => strtotime('2024-06-01')]);
+    Event::factory()->for($user)->create(['status' => 'published', 'created_time' => strtotime('2024-12-01')]);
 
-    $this->getJson(route('events.data', ['from' => '2024-11-01']))
+    $this->getJson(route('events.visual-data', ['from' => '2024-11-01']))
         ->assertOk()
         ->assertJsonPath('total', 1);
 });
 
-it('shows an event detail page with its payload', function () {
+it('shows an event detail page with structured detail data', function () {
     $user = User::factory()->create();
     $event = Event::factory()->for($user)->create([
-        'payload' => ['name' => 'Global Tech Summit', 'location' => ['lat' => 1.5, 'lng' => 2.5]],
+        'status' => 'published',
+        'payload' => [
+            'name' => 'Global Tech Summit',
+            'description' => 'A world-class tech event.',
+            'venue' => ['name' => 'Grand Hall', 'capacity' => 500],
+            'location' => ['lat' => 1.5, 'lng' => 2.5],
+            'schedule' => ['starts_at' => 1_700_000_000, 'ends_at' => 1_700_007_200],
+            'pricing' => ['currency' => 'USD', 'min_price' => 50.00],
+            'tags' => ['tech'],
+        ],
     ]);
 
     $this->withoutVite()
@@ -84,13 +94,35 @@ it('shows an event detail page with its payload', function () {
         ->assertInertia(fn ($page) => $page
             ->component('Events/Show')
             ->where('event.id', $event->id)
-            ->where('event.payload.name', 'Global Tech Summit')
+            ->where('event.title', 'Global Tech Summit')
+            ->where('event.attendees_count', 0)
+            ->has('event.availability')
         );
 });
 
-it('renders the two visualization pages and the dashboard without authentication', function () {
+it('filters the data endpoint by type', function () {
+    $user = User::factory()->create();
+    Event::factory()->for($user)->create(['status' => 'published', 'type' => 'concert']);
+    Event::factory()->for($user)->create(['status' => 'published', 'type' => 'workshop']);
+    Event::factory()->for($user)->create(['status' => 'sold_out', 'type' => 'concert']);
+
+    $this->getJson(route('events.visual-data', ['type' => 'concert']))
+        ->assertOk()
+        ->assertJsonPath('total', 2)
+        ->assertJsonPath('data.0.type', 'concert');
+});
+
+it('data endpoint returns all types when no type filter is given', function () {
+    $user = User::factory()->create();
+    Event::factory()->for($user)->create(['status' => 'published', 'type' => 'concert']);
+    Event::factory()->for($user)->create(['status' => 'published', 'type' => 'festival']);
+
+    $this->getJson(route('events.visual-data'))
+        ->assertOk()
+        ->assertJsonPath('total', 2);
+});
+
+it('renders the dashboard without authentication', function () {
     $this->withoutVite();
-    $this->get(route('events.visual1'))->assertOk();
-    $this->get(route('events.visual2'))->assertOk();
     $this->get(route('dashboard'))->assertOk();
 });

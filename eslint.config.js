@@ -84,6 +84,9 @@ export default defineConfigWithVueTs(
             'resources/js/components/ui/*',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
+            // Playwright config and browser test specs are not in tsconfig
+            'playwright.config.ts',
+            'tests/Browser/**',
         ],
     },
     prettier,

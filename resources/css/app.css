@@ -9,13 +9,33 @@
 
 @theme inline {
     --font-sans:
-        Instrument Sans, ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        Instrument Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+        ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+
+    /* ─── Luma accent palette (indigo) ─── */
+    --color-luma-50: #eef2ff;
+    --color-luma-100: #e0e7ff;
+    --color-luma-200: #c7d2fe;
+    --color-luma-300: #a5b4fc;
+    --color-luma-400: #818cf8;
+    --color-luma-500: #6366f1;
+    --color-luma-600: #4f46e5;
+    --color-luma-700: #4338ca;
+    --color-luma-800: #3730a3;
+    --color-luma-900: #312e81;
+
+    /* ─── Luma shadow utilities ─── */
+    --shadow-ev-card:
+        0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 4px 16px -2px rgba(0, 0, 0, 0.08);
+    --shadow-ev-card-hov:
+        0 4px 8px 0 rgba(0, 0, 0, 0.08), 0 12px 32px -4px rgba(0, 0, 0, 0.14);
+    --shadow-ev-panel:
+        0 8px 40px -4px rgba(0, 0, 0, 0.14), 0 2px 8px -1px rgba(0, 0, 0, 0.06);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -168,5 +188,52 @@
     }
     body {
         @apply bg-background text-foreground;
+        -webkit-font-smoothing: antialiased;
+    }
+}
+
+/* ─── Luma event-card motion & scrollbar ─── */
+@layer utilities {
+    .ev-card {
+        transition:
+            transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+            box-shadow 220ms ease,
+            background-color 180ms ease;
+    }
+    .ev-card:hover {
+        transform: translateY(-4px);
+    }
+
+    .shadow-ev-card {
+        box-shadow: var(--shadow-ev-card);
+    }
+    .shadow-ev-card-hov {
+        box-shadow: var(--shadow-ev-card-hov);
+    }
+    .shadow-ev-panel {
+        box-shadow: var(--shadow-ev-panel);
+    }
+
+    /* custom scrollbar for the slide-over */
+    .luma-scrollbar::-webkit-scrollbar {
+        width: 6px;
+    }
+    .luma-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .luma-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(99, 102, 241, 0.3);
+        border-radius: 99px;
+    }
+
+    /* focus ring for event inputs */
+    .luma-input:focus {
+        outline: 2px solid #6366f1;
+        outline-offset: 1px;
+    }
+
+    /* progress bar fill animation */
+    .luma-progress {
+        transition: width 0.6s ease;
     }
 }

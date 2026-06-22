@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Infrastructure\Events\Services;
 
 use App\Domain\Events\ValueObjects\EventLocation;

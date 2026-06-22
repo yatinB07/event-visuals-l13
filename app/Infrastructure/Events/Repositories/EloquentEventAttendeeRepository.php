@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Infrastructure\Events\Repositories;
 
 use App\Application\Events\DTOs\RegisterAttendeeData;
@@ -8,12 +10,15 @@ use App\Domain\Events\Enums\ReminderType;
 use App\Models\Event;
 use App\Models\EventAttendee;
 use DateTimeInterface;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 
 final readonly class EloquentEventAttendeeRepository implements EventAttendeeRepositoryInterface
 {
     public function create(Event $event, RegisterAttendeeData $data): EventAttendee
     {
+        /** @var EventAttendee */
         return $event->attendees()->create([
             'name' => $data->name,
             'email' => $data->email,
@@ -55,5 +60,23 @@ final readonly class EloquentEventAttendeeRepository implements EventAttendeeRep
         };
 
         $attendee->update([$column => now()]);
+    }
+
+    /** @return LengthAwarePaginator<int, EventAttendee> */
+    public function paginateForEvent(Event $event, int $perPage): LengthAwarePaginator
+    {
+        /** @var LengthAwarePaginator<int, EventAttendee> */
+        return $event->attendees()
+            ->orderBy('created_at')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /** @return LazyCollection<int, EventAttendee> */
+    public function lazyForEvent(Event $event): LazyCollection
+    {
+        return $event->attendees()
+            ->orderBy('created_at')
+            ->lazyById(chunkSize: 500);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Application\Events\DTOs;
 
 final readonly class EventCardData
@@ -26,5 +28,6 @@ final readonly class EventCardData
         public string $currency,
         public array $imageUrls,
         public array $tags,
+        public int $attendeesCount = 0,
     ) {}
 }

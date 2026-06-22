@@ -18,12 +18,14 @@ class EventImageFactory extends Factory
      */
     public function definition(): array
     {
-        $index = fake()->numberBetween(1, 6);
+        $count = (int) config('events.placeholder_count', 6);
+        $ext = (string) config('events.placeholder_extension', 'svg');
+        $index = fake()->numberBetween(1, $count);
 
         return [
             'event_id' => Event::factory(),
-            'path' => "events/placeholders/{$index}.jpg",
-            'sort_order' => fake()->numberBetween(0, 5),
+            'path' => "events/placeholders/{$index}.{$ext}",
+            'sort_order' => fake()->numberBetween(0, $count - 1),
         ];
     }
 }

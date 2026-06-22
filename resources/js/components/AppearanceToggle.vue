@@ -29,7 +29,9 @@ const options = [
     { value: 'system' as Appearance, label: 'System', Icon: Monitor },
 ];
 
-function onAppearanceChange(value: string | number | boolean | bigint | Record<string, unknown> | null) {
+function onAppearanceChange(
+    value: string | number | boolean | bigint | Record<string, unknown> | null,
+) {
     if (value === 'light' || value === 'dark' || value === 'system') {
         updateAppearance(value);
     }

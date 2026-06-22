@@ -13,17 +13,17 @@ use Illuminate\Console\Command;
 #[Description('Backfill location_label, timezone and placeholder images for events missing them')]
 class BackfillEventMetadataCommand extends Command
 {
-    private const PLACEHOLDER_COUNT = 6;
-
     public function handle(NearestCityLocationResolver $resolver): int
     {
         $chunk = (int) $this->option('chunk');
         $processed = 0;
+        $placeholderCount = (int) config('events.placeholder_count', 6);
+        $placeholderExtension = (string) config('events.placeholder_extension', 'svg');
 
         Event::whereNull('location_label')
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->chunkById($chunk, function ($events) use ($resolver, &$processed) {
+            ->chunkById($chunk, function ($events) use ($resolver, &$processed, $placeholderCount, $placeholderExtension) {
                 foreach ($events as $event) {
                     $location = $resolver->resolve((float) $event->latitude, (float) $event->longitude);
 
@@ -38,7 +38,7 @@ class BackfillEventMetadataCommand extends Command
                         for ($i = 0; $i < 2; $i++) {
                             $images[] = [
                                 'event_id' => $event->id,
-                                'path' => 'events/placeholders/'.(($hash + $i) % self::PLACEHOLDER_COUNT + 1).'.jpg',
+                                'path' => 'events/placeholders/'.(($hash + $i) % $placeholderCount + 1).'.'.$placeholderExtension,
                                 'sort_order' => $i,
                                 'created_at' => now(),
                                 'updated_at' => now(),

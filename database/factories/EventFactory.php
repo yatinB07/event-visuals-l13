@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Models\Event;
@@ -15,7 +17,7 @@ class EventFactory extends Factory
 
     public function definition(): array
     {
-        $type = fake()->randomElement(['concert', 'conference', 'meetup', 'workshop', 'festival', 'sports', 'networking', 'exhibition']);
+        $type = fake()->randomElement(config('events.types'));
         $lat = fake()->latitude();
         $lng = fake()->longitude();
         $startsAt = fake()->numberBetween(strtotime('-1 year'), strtotime('+1 year'));
@@ -30,13 +32,13 @@ class EventFactory extends Factory
             'location_label' => null,
             'timezone' => null,
             'payload' => [
-                'name' => ucwords(fake()->words(3, true)),
+                'name' => ucwords(fake()->word().' '.fake()->word().' '.fake()->word()),
                 'category' => $type,
                 'description' => fake()->sentence(),
                 'venue' => ['name' => fake()->company(), 'capacity' => fake()->numberBetween(20, 50000)],
                 'location' => ['lat' => $lat, 'lng' => $lng],
                 'schedule' => ['starts_at' => $startsAt, 'ends_at' => $startsAt + 7200],
-                'pricing' => ['currency' => 'USD', 'min_price' => fake()->randomFloat(2, 0, 250)],
+                'pricing' => ['currency' => 'USD', 'min_price' => fake()->numberBetween(0, 50) * 5],
                 'tags' => ['live', 'in-person'],
             ],
         ];

@@ -1,17 +1,29 @@
 <x-mail::message>
-# Event Reminder
+# Reminder: {{ $eventTitle }}
 
 Hi {{ $attendee->name }},
 
-This is a reminder that **{{ $attendee->event?->payload['name'] ?? 'your event' }}** starts in **{{ $reminderType->labelForMail() }}**.
+This is a friendly reminder that **{{ $eventTitle }}** starts in **{{ $reminderType->labelForMail() }}**.
 
-@if($attendee->event)
-**Location:** {{ $attendee->event->location_label ?? 'TBA' }}
+<x-mail::panel>
+**{{ $eventTitle }}**
 
-**Starts:** {{ \Carbon\Carbon::createFromTimestamp($attendee->event->created_time)->format('D, j M Y \a\t g:ia') }}
+@if($formattedDate)
+**Date & Time:** {{ $formattedDate }}
 @endif
 
-Don't miss it!
+@if($attendee->event)
+**Venue:** {{ $attendee->event->location_label ?? 'TBA' }}
+@endif
+</x-mail::panel>
+
+@if($eventUrl)
+<x-mail::button :url="$eventUrl">
+View Event Details
+</x-mail::button>
+@endif
+
+Don't miss it — we'll see you there!
 
 Thanks,<br>
 {{ config('app.name') }}

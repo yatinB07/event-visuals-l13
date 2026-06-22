@@ -9,10 +9,11 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_redirects_to_the_events_listing()
+    public function test_home_renders_the_home_page(): void
     {
-        $response = $this->get(route('home'));
-
-        $response->assertRedirect(route('events.index'));
+        $this->withoutVite()
+            ->get(route('home'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Home'));
     }
 }

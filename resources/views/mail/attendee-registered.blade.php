@@ -3,15 +3,27 @@
 
 Hi {{ $attendee->name }},
 
-You're confirmed for **{{ $attendee->event?->payload['name'] ?? 'the event' }}**.
+You are confirmed for the event below. We look forward to seeing you there!
 
-@if($attendee->event)
-**Location:** {{ $attendee->event->location_label ?? 'TBA' }}
+<x-mail::panel>
+**{{ $eventTitle }}**
 
-**Starts:** {{ \Carbon\Carbon::createFromTimestamp($attendee->event->created_time)->format('D, j M Y \a\t g:ia') }}
+@if($formattedDate)
+**Date & Time:** {{ $formattedDate }}
 @endif
 
-We look forward to seeing you there!
+@if($attendee->event)
+**Venue:** {{ $attendee->event->location_label ?? 'TBA' }}
+@endif
+</x-mail::panel>
+
+@if($eventUrl)
+<x-mail::button :url="$eventUrl">
+View Event Details
+</x-mail::button>
+@endif
+
+If you have any questions, simply reply to this email.
 
 Thanks,<br>
 {{ config('app.name') }}

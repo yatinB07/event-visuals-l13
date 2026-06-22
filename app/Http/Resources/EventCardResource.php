@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use App\Application\Events\DTOs\EventCardData;
+use App\Domain\Events\ValueObjects\SeatAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +33,13 @@ class EventCardResource extends JsonResource
             'currency' => $this->currency,
             'image_urls' => $this->imageUrls,
             'tags' => $this->tags,
+            'attendees_count' => $this->attendeesCount,
+            'availability' => SeatAvailability::state(
+                $this->status,
+                $this->attendeesCount,
+                $this->capacity,
+                (float) config('events.filling_fast_threshold', 0.8),
+            ),
         ];
     }
 }

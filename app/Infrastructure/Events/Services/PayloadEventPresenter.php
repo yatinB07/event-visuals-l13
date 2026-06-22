@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Infrastructure\Events\Services;
 
+use App\Application\Events\Contracts\EventPresenterInterface;
 use App\Models\Event;
 
-final readonly class PayloadEventPresenter
+final readonly class PayloadEventPresenter implements EventPresenterInterface
 {
     public function title(Event $event): string
     {

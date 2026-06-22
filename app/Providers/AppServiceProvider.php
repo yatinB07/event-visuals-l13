@@ -1,14 +1,27 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
+use App\Application\Events\Contracts\EventPresenterInterface;
+use App\Domain\Events\Contracts\AttendeeNotifier;
 use App\Domain\Events\Contracts\EventAttendeeRepositoryInterface;
+use App\Domain\Events\Contracts\EventImageRepositoryInterface;
 use App\Domain\Events\Contracts\EventRepositoryInterface;
+use App\Domain\Events\Contracts\ImageStorage;
+use App\Infrastructure\Events\Notifications\LaravelAttendeeNotifier;
+use App\Infrastructure\Events\Notifications\Listeners\MarkAttendeeNotified;
 use App\Infrastructure\Events\Repositories\EloquentEventAttendeeRepository;
+use App\Infrastructure\Events\Repositories\EloquentEventImageRepository;
 use App\Infrastructure\Events\Repositories\EloquentEventRepository;
+use App\Infrastructure\Events\Services\PayloadEventPresenter;
+use App\Infrastructure\Events\Storage\PublicDiskImageStorage;
 use Carbon\CarbonImmutable;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -21,6 +34,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(EventRepositoryInterface::class, EloquentEventRepository::class);
         $this->app->bind(EventAttendeeRepositoryInterface::class, EloquentEventAttendeeRepository::class);
+        $this->app->bind(EventImageRepositoryInterface::class, EloquentEventImageRepository::class);
+        $this->app->bind(ImageStorage::class, PublicDiskImageStorage::class);
+        $this->app->bind(EventPresenterInterface::class, PayloadEventPresenter::class);
+        $this->app->bind(AttendeeNotifier::class, LaravelAttendeeNotifier::class);
     }
 
     /**
@@ -29,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Event::listen(NotificationSent::class, MarkAttendeeNotified::class);
     }
 
     /**
